@@ -24,12 +24,26 @@ create or alter procedure procScheduleGame
 )
 as
 begin
-    insert into Game(HomeTeamId, AwayTeamId, GameDate,
-        GameTime, StadiumId)
-    values(@homeTeamID, @awayTeamID, @gameDate,
-        @gameStartTime, @stadiumID);
 
-    set @gameID = SCOPE_IDENTITY();
+    begin try
+        insert into Game(HomeTeamId, AwayTeamId, GameDate,
+            GameTime, StadiumId)
+        values(@homeTeamID, @awayTeamID, @gameDate,
+            @gameStartTime, @stadiumID);
+
+        set @gameID = SCOPE_IDENTITY();
+
+    end try
+    begin catch
+        if error_message() like '%UQ[_]GamePredictions%'
+        BEGIN
+            set @message = 'Game already scheduled for this time.';
+            set @gameID = -1;
+        end
+      
+
+    
+    end catch;
 end;
 /*
     declare @gameID int;
@@ -41,3 +55,22 @@ end;
 
 -- UpdateGameScores
 
+create or alter procUpdateGameScores
+(
+    @gameID int, @homeTeamScore int, @awayTeamScore int
+
+)
+as
+begin
+    update Game
+    set HomeScore = @homeTeamScore,
+        AwayTeamScore = @awayTeamScore
+    where GameId = @gameID;
+end;
+
+-- Delete 
+
+create or alter procedure procRemovalFAvoriteTeam
+(
+    
+)
